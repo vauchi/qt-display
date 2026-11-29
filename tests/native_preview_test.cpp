@@ -21,13 +21,19 @@ static QByteArray header() {
     return bytes;
 }
 
+// A second descriptor of the file already open, not a second lookup of its
+// name: nothing can be swapped in between (vauchi/private#1438).
+static int another_descriptor(QTemporaryFile &file) {
+    return fcntl(file.handle(), F_DUPFD_CLOEXEC, 0);
+}
+
 struct Resource { QTemporaryFile *file; uint64_t generation; };
 static int resolve(const char *id, uint64_t previous, QtDisplayFrameSource *source, void *data) {
     assert(QByteArray(id) == "scan");
     auto &resource = *static_cast<Resource *>(data);
     if (previous == resource.generation) return 2;
     source->generation = resource.generation;
-    source->frame_fd = open(resource.file->fileName().toLocal8Bit().constData(), O_RDONLY | O_CLOEXEC);
+    source->frame_fd = another_descriptor(*resource.file);
     assert(source->frame_fd >= 0);
     return 1;
 }
@@ -51,7 +57,7 @@ int main(int argc, char **argv) {
     assert(pwrite(file.handle(), bytes.constData(), 32, 0) == 32);
     const auto pixels = QByteArray::fromHex("010203ff040506ff");
     assert(pwrite(file.handle(), pixels.constData(), 8, 32) == 8);
-    int descriptor = open(file.fileName().toLocal8Bit().constData(), O_RDONLY | O_CLOEXEC);
+    int descriptor = another_descriptor(file);
     assert(descriptor >= 0);
     QImage retained;
     {
@@ -74,7 +80,7 @@ int main(int argc, char **argv) {
         if (offset == 24) bytes.replace(offset, 8, QByteArray(8, 0));
         else bytes.replace(offset, 4, QByteArray(4, char(255)));
         assert(pwrite(file.handle(), bytes.constData(), 32, 0) == 32);
-        NativePreviewReader invalid(open(file.fileName().toLocal8Bit().constData(), O_RDONLY | O_CLOEXEC));
+        NativePreviewReader invalid(another_descriptor(file));
         assert(!invalid.poll());
         assert(invalid.closed());
     }
