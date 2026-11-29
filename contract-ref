@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The contract release this shell renders — the only copy of the pin
-# (ADR-078 decision 6), like core-ref above. qt-display renders the
-# contract from C++ and has no Cargo manifest naming vauchi-contract,
-# so the presentation checks read the tag from this ref file.
+# (ADR-078 decision 6). qt-display renders the contract from C++ and has
+# no Cargo manifest naming vauchi-contract, so the presentation checks and
+# the fixture replay read the tag from this ref file (ADR-078 decisions 9
+# and 10).
 v0.98.0

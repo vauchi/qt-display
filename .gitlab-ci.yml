@@ -115,9 +115,11 @@ test:unit:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# The presentation state replays the fixtures of the Core in core-ref with no
-# engine behind it (ADR-078 D-11). The fetch checks both files against Core's
-# published digests.
+# The presentation state replays the fixtures of the contract tag in
+# contract-ref with no engine behind it (ADR-078 D-11). A display shell is
+# checked against its contract, not a Core release (ADR-078 decision 10), so
+# Core's release does not have to bump it. The fetch binds both files to
+# that tag's revision.
 contract:replay:
   stage: test
   needs: [build:qt]
@@ -127,10 +129,10 @@ contract:replay:
       mkdir -p build/contract-replay
       curl --fail-with-body --silent --show-error \
         --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
-        "${CI_API_V4_URL}/projects/vauchi%2Fcontract/repository/files/ci%2Ffetch-screen-catalog.py/raw?ref=e80a2560d3cef20b5cd994a841232edca13261cb" \
+        "${CI_API_V4_URL}/projects/vauchi%2Fcontract/repository/files/ci%2Ffetch-screen-catalog.py/raw?ref=1b5b529b398c65473a944d0196d33982192f6df1" \
         -o build/contract-replay/fetch-screen-catalog.py
       python3 build/contract-replay/fetch-screen-catalog.py \
-        build/contract-replay/screen-catalog.json --assembly \
+        build/contract-replay/screen-catalog.json \
         --presentation-contract build/contract-replay/presentation-contract.json
     - build/contract_replay_test
         build/contract-replay/presentation-contract.json
@@ -254,13 +256,13 @@ test:a11y:
           - ".gitlab-ci.yml"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# Screen catalog: every app screen of Core's screen_catalog_v1.json rendered
+# Screen catalog: every screen of the contract's screen_catalog_v1.json rendered
 # through the production renderer (surface, context bar, navigation sidebar;
 # no navigation driven) to build/screen-catalog/ on every MR and main
-# pipeline, in dark, light, and large-text variants. The full catalog is
-# resolved from core-ref's contract dependency, with revision and hash
-# preserved alongside the rendered artifacts. qt_display_render draws them
-# on the qt_display library the apps assemble, without Core.
+# pipeline, in dark, light, and large-text variants. The catalog is the one
+# of the contract tag in contract-ref (ADR-078 decision 10), with revision and
+# hash preserved alongside the rendered artifacts. qt_display_render draws
+# them on the qt_display library the apps assemble, without Core.
 test:screen-catalog:
   before_script:
     - !reference [.camera-sdk, before_script]
@@ -277,9 +279,9 @@ test:screen-catalog:
       mkdir -p build
       curl --fail-with-body --silent --show-error \
         --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
-        "${CI_API_V4_URL}/projects/vauchi%2Fcontract/repository/files/ci%2Ffetch-screen-catalog.py/raw?ref=57defdf7231a592049a8fcab45cd8603e3ab5d40" \
+        "${CI_API_V4_URL}/projects/vauchi%2Fcontract/repository/files/ci%2Ffetch-screen-catalog.py/raw?ref=1b5b529b398c65473a944d0196d33982192f6df1" \
         -o build/fetch-screen-catalog.py
-      python3 build/fetch-screen-catalog.py screen-catalog.json --assembly
+      python3 build/fetch-screen-catalog.py screen-catalog.json
     - mkdir -p build/screen-catalog
     - build/qt_display_render --render-catalog screen-catalog.json build/screen-catalog 900 1400
     - echo "[screen-catalog] $(ls -1 build/screen-catalog | wc -l) PNG files in build/screen-catalog/"
@@ -331,8 +333,6 @@ check:design-drift:
     DESIGN_DRIFT_PROTOCOL: "presentation"
     DESIGN_DRIFT_MATCH_MODE: "grep"
     DESIGN_DRIFT_GREP_FILE: "src/coreui"
-    CORE_PIN_FILE: "core-ref"
-    CORE_PIN_KIND: "ref-file"
     CONTRACT_PIN_FILE: "contract-ref"
     CONTRACT_PIN_KIND: "ref-file"
   rules:
@@ -358,8 +358,6 @@ check:parser-parity:
     PARSER_FILE: "src/coreui"
     PARSER_PROTOCOL: "presentation"
     PARSER_SCRIPT_REF: "ci-templates-v2026.11.26"
-    CORE_PIN_FILE: "core-ref"
-    CORE_PIN_KIND: "ref-file"
     CONTRACT_PIN_FILE: "contract-ref"
     CONTRACT_PIN_KIND: "ref-file"
 

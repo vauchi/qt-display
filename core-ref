@@ -1,9 +1,0 @@
-# SPDX-FileCopyrightText: 2026 Mattia Egloff <mattia.egloff@pm.me>
-#
-# SPDX-License-Identifier: GPL-3.0-or-later
-#
-# The Core release whose fixtures and node list this shell is checked
-# against (contract:replay, test:screen-catalog, check:parser-parity). No
-# Core code is built or linked here. Core's release pipeline opens the
-# bump MR.
-v0.111.0

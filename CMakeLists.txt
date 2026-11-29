@@ -343,7 +343,8 @@ target_link_libraries(presentation_state_test PRIVATE Qt6::Core)
 add_test(NAME presentation_state_test COMMAND presentation_state_test)
 
 # Contract replay (ADR-078 D-11). Not a ctest case: it takes the fixtures of
-# the Core in core-ref as arguments, which the contract:replay job fetches.
+# the contract tag in contract-ref as arguments, which the contract:replay
+# job fetches.
 add_executable(contract_replay_test
     tests/contract_replay_test.cpp
     src/coreui/presentationstate.cpp)
