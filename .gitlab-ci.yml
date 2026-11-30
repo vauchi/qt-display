@@ -109,7 +109,9 @@ test:unit:
     QT_QPA_PLATFORM: offscreen
   script:
     - cd build
-    - ctest --output-on-failure
+    # Zero discovered tests is a failure: a broken test registration must
+    # not read as a green unit job (vauchi/private#203).
+    - ctest --output-on-failure --no-tests=error
   tags: [linux]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
