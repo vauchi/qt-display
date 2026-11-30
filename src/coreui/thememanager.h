@@ -84,7 +84,8 @@ public:
     /// Mono) for widgets carrying `textStyle="heading"`/`"monospace"` —
     /// see PresentationSurface::renderNode()'s Text case for the property.
     static QString stylesheetFromColors(const QJsonObject &colors,
-                                        const QJsonObject &fonts = {});
+                                        const QJsonObject &fonts = {},
+                                        const QString &preparedMutedSurface = {});
 
     /// Returns the default theme colors as a JSON object (Catppuccin Mocha).
     static QJsonObject defaultColors();
@@ -101,4 +102,8 @@ public:
     /// colors resolved from currentColors(). Components use this instead of
     /// embedding hex literals so theme switches propagate everywhere.
     static QString styleForRole(ThemeRole role);
+
+private:
+    static void applyColors(const QJsonObject &colors, const QString &stylesheet,
+                            bool preserveStyle);
 };

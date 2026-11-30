@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "display_test_harness.h"
+#include "../src/coreui/thememanager.h"
 #include <QColor>
 #include <QFontDatabase>
 #include <QLabel>
@@ -96,6 +97,53 @@ QList<Step> appearance() {
         assert(label("Heading")->font().family() == "DejaVu Serif");
         assert(label("Code")->font().family() == "DejaVu Sans Mono");
         assert(events.isEmpty());
+    }}};
+}
+
+void verifyPrimaryPaint(QPushButton *button, bool enabled, QColor fill, QColor ink) {
+    button->setEnabled(enabled);
+    const auto image = button->grab().toImage();
+    const QColor painted = image.pixelColor(image.width() / 8, image.height() / 2);
+    if (painted != fill)
+        qWarning() << "Primary enabled =" << enabled << "painted" << painted.name()
+                   << "expected" << fill.name();
+    assert(painted == fill);
+    assert(button->palette().color(QPalette::ButtonText) == ink);
+}
+
+// @scenario: accessibility.feature :: Sufficient color contrast
+QList<Step> primaryButton(bool optional) {
+    auto palette = colors(optional);
+    palette["accent"] = optional ? "#89b4fa" : "#0000cc";
+    palette["background"] = optional ? "#1e1e2e" : "#ffffff";
+    palette["surface"] = optional ? "#181825" : "#f0f0f0";
+    palette["text_muted"] = optional ? "#a6adc8" : "#1a1a1a";
+    if (optional) {
+        palette["surface_muted"] = "#313244";
+        palette["text_on_accent"] = "#0a0a0a";
+    }
+    auto unlock = action("unlock", "Unlock");
+    if (!optional) unlock.insert("tone", "standard");
+    const auto bar = scoped("SetContextBar", 1, "bar", QJsonObject{{"primary", unlock}});
+    return {{{themed(palette), bar, profile("first")}, [optional] {
+        auto *button = window()->findChild<QPushButton *>("context-primary");
+        assert(button);
+        verifyPrimaryPaint(button, true, optional ? "#89b4fa" : "#0000cc",
+                           optional ? "#0a0a0a" : "#ffffff");
+        verifyPrimaryPaint(button, false, optional ? "#313244" : "#f0f0f0",
+                           optional ? "#a6adc8" : "#1a1a1a");
+        if (optional) {
+            ThemeManager::applyDefaultTheme();
+            verifyPrimaryPaint(button, true, "#89b4fa", "#1e1e2e");
+            verifyPrimaryPaint(button, false, "#1e1e2e", "#cdd6f4");
+            ThemeManager::applyDefaultLightTheme();
+            verifyPrimaryPaint(button, true, "#1e66f5", "#eff1f5");
+            verifyPrimaryPaint(button, false, "#eff1f5", "#4c4f69");
+            auto latte = ThemeManager::defaultLightColors();
+            latte["surface-muted"] = "#ccd0da";
+            ThemeManager::applyTheme(QJsonObject{{"colors", latte}});
+            verifyPrimaryPaint(button, false, "#eff1f5", "#4c4f69");
+        }
     }}};
 }
 
@@ -266,6 +314,8 @@ int main(int argc, char **argv) {
     qunsetenv("QT_DISPLAY_SNAPSHOT");
     const QString name = argc > 1 ? QString::fromUtf8(argv[1]) : "appearance";
     if (name == "appearance") steps = appearance();
+    else if (name == "primary") steps = primaryButton(true);
+    else if (name == "primary_fallback") steps = primaryButton(false);
     else if (name == "resources") steps = bundledNavigation();
     else if (name == "focus") steps = focusedUpdate();
     else if (name == "fallback") steps = fallback();

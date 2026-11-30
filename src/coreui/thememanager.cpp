@@ -78,13 +78,16 @@ void ThemeManager::applyTheme(const QJsonObject &theme, bool preserveStyle) {
     QJsonObject colors = theme["colors"].toObject();
     if (colors.isEmpty()) return;
 
-    mutableCurrentColors() = colors;
+    applyColors(colors, stylesheetFromColors(colors, theme.value("fonts").toObject()), preserveStyle);
+}
 
+void ThemeManager::applyColors(const QJsonObject &colors, const QString &stylesheet,
+                               bool preserveStyle) {
+    mutableCurrentColors() = colors;
     QPalette palette = paletteFromColors(colors);
     QApplication::setPalette(palette);
     if (!preserveStyle) QApplication::setStyle(QStyleFactory::create("Fusion"));
 
-    QString stylesheet = stylesheetFromColors(colors, theme.value("fonts").toObject());
     if (auto *app = qApp) {
         app->setStyleSheet(stylesheet);
     }
@@ -168,7 +171,8 @@ QString cssFontFamily(const QString &family) {
 }
 
 QString ThemeManager::stylesheetFromColors(const QJsonObject &colors,
-                                           const QJsonObject &fonts) {
+                                           const QJsonObject &fonts,
+                                           const QString &preparedMutedSurface) {
     const QString background = colors.value("bg-primary").toString();
     const QString text = colors.value("text-primary").toString();
     const QString surface = colors.value("bg-secondary").toString();
@@ -177,6 +181,9 @@ QString ThemeManager::stylesheetFromColors(const QJsonObject &colors,
     const QString input = colors.value("input").toString(surface);
     const QString onAccent = colors.value("text-on-accent").toString(background);
     const QString focus = colors.value("focus-ring").toString(accent);
+    // Core checks text_muted against surface_muted. Raw themes guarantee body text on the background.
+    const QString disabledFill = preparedMutedSurface.isEmpty() ? background : preparedMutedSurface;
+    const QString disabledText = preparedMutedSurface.isEmpty() ? text : colors.value("text-secondary").toString();
     QString sheet = QStringLiteral(
         "QMainWindow { background-color: %1; color: %2; }"
         "QLineEdit { border: 1px solid %4; background-color: %3; color: %2; }"
@@ -187,6 +194,7 @@ QString ThemeManager::stylesheetFromColors(const QJsonObject &colors,
         "QPushButton:hover { background-color: %6; }"
         "QPushButton#context-primary { background-color: %6; color: %9; "
         " min-height: 44px; padding: 10px 24px; font-weight: bold; }"
+        "QPushButton#context-primary[tone=\"standard\"]:disabled { background-color: %13; color: %14; }"
         "QPushButton[tone=\"destructive\"] { background-color: %7; color: %1; }"
         "QPushButton[tone=\"serious\"] { background-color: transparent; "
         " color: %8; border: 2px solid %8; }"
@@ -197,7 +205,8 @@ QString ThemeManager::stylesheetFromColors(const QJsonObject &colors,
         "QToolButton#navigation-sidebar-row:checked { background-color: %6; color: %9; }")
         .arg(background, text, input, colors.value("border").toString(), tertiary,
              accent, colors.value("error").toString(), colors.value("warning").toString(), onAccent)
-        .arg(focus).arg(Tokens::Focus::RING_WIDTH).arg(Tokens::Focus::RING_OFFSET);
+        .arg(focus).arg(Tokens::Focus::RING_WIDTH).arg(Tokens::Focus::RING_OFFSET)
+        .arg(disabledFill, disabledText);
     if (colors.contains("surface-elevated")) {
         sheet += QStringLiteral("QMenu, QMenuBar, QToolTip { background-color: %1; color: %2; }")
             .arg(colors.value("surface-elevated").toString(), text);

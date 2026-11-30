@@ -41,9 +41,9 @@ bool ThemeManager::applyPreparedTokens(const QJsonObject &tokens) {
     if (fontValue.isObject())
         for (const char *role : {"display", "body", "mono"})
             if (!fonts.value(role).isString()) return false;
-    const QString sheet = stylesheetFromColors(colors, fonts);
+    const QString sheet = stylesheetFromColors(colors, fonts, colors.value("surface-muted").toString());
     if (currentColors() == colors && qApp->styleSheet() == sheet
         && QApplication::palette() == paletteFromColors(colors)) return true;
-    applyTheme(QJsonObject{{"colors", colors}, {"fonts", fonts}}, true);
+    applyColors(colors, sheet, true);
     return true;
 }

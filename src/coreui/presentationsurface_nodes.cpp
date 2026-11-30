@@ -309,7 +309,7 @@ QPushButton *PresentationSurface::contextBarButton(const QJsonObject &action,
         action.value(QStringLiteral("accessibility_label")).toString());
     button->setEnabled(action.value(QStringLiteral("enabled")).toBool(true));
     button->setProperty(
-        "tone", action.value(QStringLiteral("tone")).toString());
+        "tone", action.value(QStringLiteral("tone")).toString(QStringLiteral("standard")));
     if (role == QStringLiteral("back")) {
         // The platform back chevron, beside Core's own label.
         button->setIcon(QIcon::fromTheme(
